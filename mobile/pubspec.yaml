@@ -1,0 +1,32 @@
+name: lpp_classifier
+description: "Clasificador de Lesiones Por Presion con IA"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.10.8
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  tflite_flutter: ^0.11.0
+  image_picker: ^1.1.2
+  image: ^4.3.0
+  google_fonts: ^6.2.1
+  supabase_flutter: ^2.8.0
+  connectivity_plus: ^6.1.0
+  uuid: ^4.5.1
+  shared_preferences: ^2.3.0
+  path_provider: ^2.1.0
+  flutter_gemma: ^0.13.2 # Paquete oficial para Gemma 4 on-device
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/models/

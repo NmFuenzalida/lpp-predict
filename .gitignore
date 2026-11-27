@@ -1,0 +1,38 @@
+# Credenciales
+.env
+.env.*
+!.env.example
+kaggle.json
+key.properties
+*.jks
+*.keystore
+google-services.json
+
+# Datos e imagenes clinicas: nunca al repositorio
+data/*
+!data/README.md
+
+# Pesos de modelos
+models/*
+*.keras
+*.h5
+*.tflite
+*.task
+*.litertlm
+*.pkl
+
+# Salidas
+*_ejecutado.ipynb
+*.apk
+*.zip
+
+# Entorno
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

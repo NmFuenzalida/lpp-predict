@@ -1,0 +1,7 @@
+estadio_1
+estadio_2
+estadio_3
+estadio_4
+no_estadiable
+tejido_profundo
+sin_lesion

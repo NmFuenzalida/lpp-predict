@@ -1,0 +1,37 @@
+# ============================================
+# Dependencias del proyecto LPP
+# Instalar con: pip install -r requirements.txt
+# ============================================
+
+# --- ML y Deep Learning ---
+tensorflow>=2.15,<2.21       # Framework principal de ML
+scikit-learn>=1.3             # Métricas, splits, utilidades clásicas de ML
+
+# --- Manejo de imágenes ---
+Pillow>=10.0                  # Lectura/escritura de imágenes
+opencv-python-headless>=4.8   # Procesamiento de imágenes (sin GUI)
+
+# --- Datos y análisis ---
+numpy>=1.24,<2.0              # Operaciones numéricas (TF requiere numpy<2)
+pandas>=2.0                   # Tablas y análisis de datos
+matplotlib>=3.7               # Gráficos y visualización
+seaborn>=0.12                 # Gráficos estadísticos bonitos
+
+# --- API ---
+fastapi>=0.104                # Framework web para la API
+uvicorn>=0.24                 # Servidor ASGI para FastAPI
+python-multipart>=0.0.6       # Subida de archivos en FastAPI
+supabase>=2.0                 # Cliente de Supabase (BD + Storage)
+python-dotenv>=1.0              # Leer variables de entorno desde .env
+
+# --- Descarga de datasets ---
+kaggle>=1.6                   # API de Kaggle para descargar datasets
+requests>=2.31                # Peticiones HTTP
+tqdm>=4.66                    # Barras de progreso
+gdown>=5.1                    # Descargar archivos de Google Drive
+roboflow>=1.1                 # Datasets de Roboflow Universe
+pyyaml>=6.0                   # Etiquetas en formato YOLO
+
+# --- Notebooks ---
+jupyter>=1.0                  # Para notebooks locales
+ipywidgets>=8.0               # Widgets interactivos en notebooks
