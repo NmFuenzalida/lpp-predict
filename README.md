@@ -1,60 +1,70 @@
 # LPP Predict
 
-> [!IMPORTANT]
-> 🚧 **Aplicación en desarrollo.** Todavía está en construcción y falta pulir muchas cosas: la interfaz, el modelo, los datos y las pruebas en teléfonos. Revisa [qué falta por pulir](#qué-falta-por-pulir).
+**Prototipo Android en desarrollo** para explorar cómo las correcciones de enfermería pueden mejorar un clasificador de lesiones por presión (LPP).
 
-Aplicación Android para que profesionales de enfermería fotografíen una lesión por presión (LPP), reciban una clasificación orientativa y **devuelvan correcciones que alimentan el reentrenamiento del modelo**.
+El proyecto tiene dos objetivos.
 
-El proyecto tiene dos objetivos:
-
-1. **Aplicación**: clasificar en el teléfono, sin conexión, y mostrar una guía de cuidados por categoría.
-2. **Obtención de datos**: reunir ejemplos corregidos por personas, en especial los errores del modelo, para entrenar versiones mejores.
+1. **Aplicación.** Tomar una foto, obtener una clasificación orientativa en el teléfono y consultar una guía por categoría.
+2. **Obtención de datos.** Guardar las confirmaciones y correcciones de enfermería para construir un conjunto de ejemplos con el que reentrenar el clasificador.
 
 Desarrollo iniciado en febrero de 2026.
 
 > [!WARNING]
-> **Prototipo de investigación. No es un dispositivo médico y no debe usarse para decidir sobre pacientes.** El modelo no está validado (ver [Estado del modelo](#estado-del-modelo)).
+> **Prototipo para investigación y desarrollo. El clasificador actual falla incluso con piel sana y carece de validación clínica.** La demo usa casos ficticios. Revisa el [estado del modelo](#estado-del-modelo) y [qué falta por pulir](#qué-falta-por-pulir).
 
-## Primera etapa: un LLM pequeño apoya al clasificador
+## Demo con casos ficticios
 
-El clasificador (EfficientNet-B0, unos 8 MB) todavía tiene pocos datos. En esta etapa se integró además un LLM multimodal compacto que corre en el teléfono, **Gemma 3n E4B** (INT4, descarga de unos 4,4 GB), como segunda lectura de cada foto.
+Cada ejemplo parte de una predicción del clasificador y una segunda lectura de Gemma. Abre el caso para ver cómo la revisión de enfermería determina qué etiqueta se exportaría para reentrenar. Las salidas de los modelos están simuladas.
 
-Cuando ambos discrepan, el caso queda marcado como candidato a **falso positivo, falso negativo o confusión de estadio**. Una persona lo revisa, y su etiqueta es la que entra al reentrenamiento.
+<details open>
+<summary><strong>Caso 1 · El clasificador indica «no estadiable» y Gemma propone «sin lesión»</strong></summary>
+
+1. La discrepancia marca el caso para revisión.
+2. Enfermería confirma **sin lesión**. La clasificación inicial fue un **falso positivo**.
+3. La etiqueta humana queda como `sin_lesion`. En el flujo implementado, la foto revisada se exportaría a `data/nuevas/sin_lesion/`.
+
+</details>
+
+<details>
+<summary><strong>Caso 2 · El clasificador indica «sin lesión» y Gemma propone «estadio 2»</strong></summary>
+
+Enfermería confirma **estadio 2**. La clasificación inicial fue un **falso negativo** y la etiqueta humana queda como `estadio_2`.
+
+</details>
+
+<details>
+<summary><strong>Caso 3 · El clasificador indica «estadio 3» y Gemma propone «estadio 2»</strong></summary>
+
+Enfermería registra **no estadiable**. Ambos modelos dieron una categoría distinta a la revisión. La etiqueta humana queda como `no_estadiable`.
+
+</details>
+
+## Primera etapa con Gemma en el teléfono
+
+El clasificador **EfficientNet-B0** (TFLite, unos 8 MB) genera la predicción inicial. **Gemma 3n E4B** (INT4, descarga de unos 4,4 GB) es un LLM multimodal compacto que puede dar una segunda lectura local. Si propone otra categoría, la app intenta marcar la discrepancia en Supabase para revisión humana. Una confianza inferior al 60 % se muestra como **no concluyente** en la app.
 
 ```mermaid
-flowchart TD
-    A[Foto] --> B[EfficientNet-B0 en el teléfono]
-    A --> C[Gemma 3n en el teléfono]
-    B -->|categoría inicial| C
-    B --> D{¿Discrepan o la confianza<br/>es menor a 60 %?}
-    C --> D
-    D --> E[Revisión de enfermería]
-    E --> F[(Supabase: foto + etiqueta)]
-    F --> G[Exportar y reentrenar]
-    G -->|nuevo .tflite| B
+flowchart LR
+    A["Foto"] --> B["EfficientNet-B0 · categoría inicial"]
+    B --> C["Gemma 3n · segunda lectura opcional"]
+    C -->|"Si difieren, marca el caso"| D["Revisión de enfermería"]
+    B -->|"Confirmación o corrección manual"| D
+    D --> E["Supabase · foto y etiqueta revisada"]
+    E --> F["Exportación y reentrenamiento"]
 ```
 
-| Clasificador | Persona que revisa | Ejemplo para reentrenar |
-|---|---|---|
-| Lesión | `sin_lesion` | Falso positivo |
-| `sin_lesion` | Lesión | Falso negativo |
-| Un estadio | Otro estadio | Confusión entre estadios |
-| Categoría X | Categoría X | Acierto confirmado |
+Gemma se usa preentrenado con instrucciones en el prompt. La etiqueta que se exporta es la confirmada por una persona. Si la persona acepta la sugerencia de Gemma en la app, el registro queda marcado como `CORRECCION_GEMMA`. La integración está escrita y queda pendiente medir memoria, latencia y calidad en teléfonos reales.
 
-Límites del diseño:
-
-- El LLM **no entrena ni ajusta** al clasificador por sí solo: propone casos a revisar. Gemma se usa preentrenado, con instrucciones en el prompt.
-- Una sugerencia del LLM solo se vuelve etiqueta si una persona la acepta, y queda anotada como `CORRECCION_GEMMA` para poder separarla.
-- Sin `HF_TOKEN`, la app funciona solo con el clasificador.
-- La integración está escrita, pero falta medir memoria, latencia y calidad en teléfonos reales.
-
-Cola de revisión pendiente:
+<details>
+<summary>Consulta de discrepancias pendientes en Supabase</summary>
 
 ```sql
 select id, categoria_modelo, sugerencia_gemma, confianza
 from predicciones
 where revision_necesaria and label_enfermera is null;
 ```
+
+</details>
 
 ## Cómo funciona
 
@@ -63,7 +73,7 @@ where revision_necesaria and label_enfermera is null;
 3. La app muestra la guía de cuidados de esa categoría y, si está activo, el comentario del LLM.
 4. La persona confirma o corrige, con zona anatómica y calidad de foto opcionales.
 5. Sin conexión, los envíos quedan en cola y se reintentan.
-6. `export_supabase.py` descarga las fotos corregidas y `retrain.py` reentrena.
+6. Los scripts exportan las fotos con etiqueta revisada y permiten reentrenar el clasificador. [Exportación](src/data/export_supabase.py) · [Reentrenamiento](src/data/retrain.py)
 
 Categorías: estadios 1 a 4, no estadiable, lesión de tejido profundo y sin lesión.
 
@@ -91,7 +101,7 @@ Categorías: estadios 1 a 4, no estadiable, lesión de tejido profundo y sin les
 
 ## Privacidad y seguridad
 
-- El repositorio **no incluye** imágenes, pesos, credenciales ni datos de pacientes.
+- El repositorio excluye fotos clínicas, pesos, credenciales y datos de pacientes.
 - Las credenciales van en `.env` (ignorado por git) o en `--dart-define`. Plantilla: [`.env.example`](.env.example).
 - La clasificación y el LLM corren en el teléfono. **Si se configura Supabase, las fotos se suben** a un bucket privado.
 - Antes de subir, la foto se comprime y se le quitan los metadatos EXIF (ubicación, fecha, equipo). Esto no anonimiza lo que se ve en la imagen.
@@ -135,7 +145,7 @@ flutter run \
   --dart-define=HF_TOKEN=...
 ```
 
-Los tres parámetros son opcionales. Para Gemma hay que aceptar sus condiciones de uso en Hugging Face.
+Las tres variables son opcionales. Para clasificar fotos hay que colocar antes el archivo TFLite exportado en `mobile/assets/models/`. Para activar Gemma hay que usar un token propio y aceptar sus condiciones de uso en Hugging Face.
 
 También hay una API FastAPI para pruebas locales (`uvicorn src.api.app:app`). No tiene autenticación: no exponerla a internet.
 
